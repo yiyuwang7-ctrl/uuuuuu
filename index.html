@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>SDGs 7.b.1 再生能源裝置容量管理系統</title>
+<meta name="claude:search" content="SDGs 7.b.1 再生能源人均裝置容量（瓦／人）管理網站。可輸入或上傳 CSV／Excel，計算人均瓦特、異常提醒，並以長條圖、圓餅圖、折線圖進行多國比較與排名。介面為繁體中文，類似新生兒死亡率管理系統的資料管理儀表板。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#f4f7f6;--card:#fff;--fg:#1d2b2a;--mut:#667;--bd:#d8e2df;--pri:#0b7a5a;--warn:#b45309;--wbg:#fff4e0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10181a;--card:#1a2528;--fg:#e6efed;--mut:#9ab;--bd:#2c3b3e;--pri:#3ecf9f;--warn:#fbbf24;--wbg:#3a2f12;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10181a;--card:#1a2528;--fg:#e6efed;--mut:#9ab;--bd:#2c3b3e;--pri:#3ecf9f;--warn:#fbbf24;--wbg:#3a2f12;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+.w{max-width:1100px;margin:0 auto;padding:16px}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+h1{font-size:1.3rem;margin:.2em 0}h2{font-size:1.05rem;margin:0 0 10px;color:var(--pri)}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin:14px 0}
+.g{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+label{font-size:.8rem;color:var(--mut);display:block}
+input,select{width:100%;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg);font:inherit}
+button{padding:8px 14px;border:0;border-radius:8px;background:var(--pri);color:#fff;font:inherit;cursor:pointer}
+button.s{background:transparent;color:var(--pri);border:1px solid var(--pri)}
+.r{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.k{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}.k div{background:var(--bg);border-radius:10px;padding:12px}.k b{font-size:1.4rem;display:block;color:var(--pri)}
+.al{background:var(--wbg);color:var(--warn);border-radius:8px;padding:8px 12px;margin:6px 0;font-size:.9rem}.ok{color:var(--mut)}
+.ch{position:relative;height:270px}.cg{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{padding:6px 8px;border-bottom:1px solid var(--bd);text-align:right;white-space:nowrap}th:first-child,td:first-child,td.l,th.l{text-align:left}
+.cb{display:flex;flex-wrap:wrap;gap:6px 14px}.cb label{display:flex;gap:4px;align-items:center;color:var(--fg);font-size:.9rem}.cb input{width:auto}
+#lg{max-width:360px;margin:12vh auto}small{color:var(--mut)}
+</style></head><body><div class="w">
+<div id="lg" class="c"><h1>SDGs 7.b.1 管理系統</h1><small>再生能源裝置容量（人均瓦特）</small>
+<label style="margin-top:10px">帳號</label><input id="u" autocomplete="username">
+<label style="margin-top:8px">密碼</label><input id="p" type="password" autocomplete="current-password">
+<div class="r"><button onclick="login()">登入</button><span id="le" class="al" hidden>帳號或密碼錯誤</span></div>
+<p><small>示範帳號：admin ／ 密碼：sdg7b1（正式使用請改接後端驗證）</small></p></div>
+
+<div id="app" hidden>
+<header><h1>SDGs 7.b.1 再生能源裝置容量管理系統</h1><div class="r" style="margin:0"><button class="s" onclick="dl()">下載管理報告</button><button class="s" onclick="out()">登出</button></div></header>
+
+<div class="c"><h2>輸入資料</h2><div class="g">
+<div><label>國家／地區</label><input id="fc" list="cl" placeholder="例：Taiwan"><datalist id="cl"></datalist></div>
+<div><label>年份</label><input id="fy" type="number" value="2023"></div>
+<div><label>太陽能（瓦）</label><input id="f0" type="number" min="0"></div>
+<div><label>風力（瓦）</label><input id="f1" type="number" min="0"></div>
+<div><label>水力（瓦）</label><input id="f2" type="number" min="0"></div>
+<div><label>地熱（瓦）</label><input id="f3" type="number" min="0"></div>
+<div><label>生質能（瓦）</label><input id="f4" type="number" min="0"></div>
+<div><label>人口數（人）</label><input id="fp" type="number" min="0"></div>
+<div><label>資料來源</label><input id="fs" placeholder="例：IRENA 2024"></div></div>
+<div class="r"><button onclick="add()">儲存並計算</button><button class="s" onclick="sample()">載入範例資料</button><button class="s" onclick="clr()">清空資料</button></div></div>
+
+<div class="c"><h2>上傳資料（CSV／Excel）</h2>
+<p><small>欄位：國家, 年份, 太陽能, 風力, 水力, 地熱, 生質能, 人口數, 資料來源（單位：瓦、人；也接受英文欄名 country, year, solar, wind, hydro, geothermal, bioenergy, population, source）。相同國家＋年份會被覆蓋。</small></p>
+<div class="r"><input type="file" id="fl" accept=".csv,.xlsx,.xls" style="max-width:320px" onchange="up(this.files[0])"><button class="s" onclick="tpl()">下載 CSV 範本</button><span id="um" class="ok"></span></div></div>
+
+<div class="c"><h2>計算結果</h2><label>選擇紀錄</label><select id="sel" onchange="rec()"></select>
+<div class="k" style="margin-top:10px"><div>總裝置容量（瓦）<b id="k1">–</b></div><div>人口數（人）<b id="k2">–</b></div><div>人均瓦特（瓦／人）<b id="k3">–</b></div></div>
+<p><small id="ksrc"></small></p>
+<h2 style="margin-top:14px">異常提醒</h2><div id="al"></div></div>
+
+<div class="c"><h2>圖表呈現</h2><div class="cg">
+<div><b>各能源容量（長條圖）</b><div class="ch"><canvas id="c1"></canvas></div></div>
+<div><b>能源比例（圓餅圖）</b><div class="ch"><canvas id="c2"></canvas></div></div>
+<div><b>該國歷年人均瓦特（折線圖）</b><div class="ch"><canvas id="c3"></canvas></div></div></div></div>
+
+<div class="c"><h2>多國比較</h2>
+<div class="g" style="grid-template-columns:200px 1fr"><div><label>比較年份</label><select id="cy" onchange="cmp()"></select></div>
+<div><label>選擇國家（可複選）</label><div id="cb" class="cb"></div></div></div>
+<div class="cg" style="margin-top:12px">
+<div><b>人均瓦特排名（長條圖）</b><div class="ch"><canvas id="m1"></canvas></div></div>
+<div><b>人均瓦特組成（堆疊，瓦／人）</b><div class="ch"><canvas id="m2"></canvas></div></div>
+<div style="grid-column:1/-1"><b>歷年人均瓦特趨勢（折線圖）</b><div class="ch"><canvas id="m3"></canvas></div></div></div>
+<div class="t" style="margin-top:10px"><table id="tb"></table></div></div>
+
+<div class="c"><h2>資料列表</h2><div class="t"><table id="dt"></table></div></div>
+
+<div class="c"><h2>資料來源說明</h2><ul>
+<li>再生能源裝置容量：IRENA（國際再生能源署）Renewable Energy Statistics／Renewable Capacity Statistics（irena.org）</li>
+<li>指標定義：聯合國 SDG Global Database，指標 7.b.1（人均再生能源裝置容量，瓦／人）</li>
+<li>人口數：World Bank，SP.POP.TOTL（data.worldbank.org）</li>
+<li>公式：人均瓦特 ＝（太陽能＋風力＋水力＋地熱＋生質能）÷ 人口數</li></ul>
+<p class="al">「載入範例資料」中的 8 國 2023 年數值為依 IRENA／World Bank 公開統計整理的約略示範值，僅供測試介面，正式報告請以官方檔案重新下載並上傳覆蓋。</p></div>
+</div></div>
+
+<script>
+const E=[['solar','太陽能'],['wind','風力'],['hydro','水力'],['geo','地熱'],['bio','生質能']],K=['solar','wind','hydro','geo','bio'];
+const PAL=['#0b7a5a','#e8a317','#3b82c4','#d9534f','#8e5bd3','#2bb3a3','#e67e22','#7f8c8d','#c2549b','#6aa84f'],EC=['#f5a623','#4a90d9','#2bb3a3','#d9534f','#7ab648'];
+const $=id=>document.getElementById(id),CH={};let D=[],pick=new Set();
+const tot=r=>K.reduce((s,k)=>s+(+r[k]||0),0),pc=r=>r.pop>0?tot(r)/r.pop:0,fm=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:1});
+try{D=JSON.parse(localStorage.getItem('sdg7b1')||'[]')}catch(e){}
+function save(){try{localStorage.setItem('sdg7b1',JSON.stringify(D))}catch(e){}}
+function login(){if($('u').value==='admin'&&$('p').value==='sdg7b1'){$('lg').hidden=true;$('app').hidden=false;all()}else $('le').hidden=false}
+function out(){$('app').hidden=true;$('lg').hidden=false;$('p').value=''}
+function upsert(r){const i=D.findIndex(x=>x.c===r.c&&x.y===r.y);i>=0?D[i]=r:D.push(r);}
+function add(){const r={c:$('fc').value.trim(),y:+$('fy').value,pop:+$('fp').value,src:$('fs').value.trim()};K.forEach((k,i)=>r[k]=+$('f'+i).value||0);
+if(!r.c||!r.y)return alert('請輸入國家與年份');upsert(r);save();all(r)}
+function sample(){const S=[['Taiwan',11,3.6,2,0,.8,23.4],['China',610,441,370,0,31,1411],['India',73,44,47,0,11,1428],['Japan',87,5,22,.5,5,124],['Germany',82,69,11,0,9,84.5],['United States',140,148,80,2.7,15,335],['Brazil',37,29,110,0,18,216],['Denmark',3.5,7.5,0,0,2.5,5.9]];
+S.forEach(s=>upsert({c:s[0],y:2023,solar:s[1]*1e9,wind:s[2]*1e9,hydro:s[3]*1e9,geo:s[4]*1e9,bio:s[5]*1e9,pop:s[6]*1e6,src:'IRENA RE Capacity Statistics 2024；World Bank 人口（示範近似值）'}));save();all()}
+function clr(){if(confirm('確定清空所有資料？')){D=[];save();all()}}
+function del(i){D.splice(i,1);save();all()}
+function up(f){if(!f)return;const csv=/\.csv$/i.test(f.name),rd=new FileReader();
+rd.onload=e=>{try{const wb=XLSX.read(e.target.result,{type:csv?'string':'array'}),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);let n=0;
+const A={c:['國家','國家/地區','country','region','地區'],y:['年份','year'],solar:['太陽能','solar'],wind:['風力','wind'],hydro:['水力','hydro'],geo:['地熱','geothermal','geo'],bio:['生質能','bioenergy','biomass','bio'],pop:['人口數','人口','population','pop'],src:['資料來源','source','src']};
+rows.forEach(o=>{const g=k=>{for(const h in o)if(A[k].includes(String(h).trim().toLowerCase()))return o[h];return''};
+const r={c:String(g('c')).trim(),y:+g('y'),pop:+g('pop')||0,src:String(g('src')).trim()};K.forEach(k=>r[k]=+g(k)||0);if(r.c&&r.y){upsert(r);n++}});
+save();all();$('um').textContent='已匯入 '+n+' 筆（'+f.name+'）'}catch(x){$('um').textContent='讀取失敗，請確認格式'}$('fl').value=''};
+csv?rd.readAsText(f):rd.readAsArrayBuffer(f)}
+function csvOut(name,txt){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+txt],{type:'text/csv;charset=utf-8'}));a.download=name;a.click()}
+function tpl(){csvOut('renewable_template.csv','國家,年份,太陽能,風力,水力,地熱,生質能,人口數,資料來源\nTaiwan,2023,11000000000,3600000000,2000000000,0,800000000,23400000,IRENA / World Bank\n')}
+function dl(){csvOut('sdg7b1_report.csv','國家,年份,太陽能(W),風力(W),水力(W),地熱(W),生質能(W),總容量(W),人口數,人均瓦特(W/人),資料來源\n'+[...D].sort((a,b)=>a.c.localeCompare(b.c)||a.y-b.y).map(r=>[r.c,r.y,...K.map(k=>r[k]),tot(r),r.pop,pc(r).toFixed(2),'"'+(r.src||'')+'"'].join(',')).join('\n'))}
+function ch(id,cfg){if(CH[id])CH[id].destroy();Chart.defaults.color=getComputedStyle(document.documentElement).getPropertyValue('--fg');Chart.defaults.borderColor='rgba(128,128,128,.25)';cfg.options=Object.assign({responsive:true,maintainAspectRatio:false},cfg.options||{});CH[id]=new Chart($(id),cfg)}
+function all(sel){const cs=[...new Set(D.map(r=>r.c))].sort();$('cl').innerHTML=cs.map(c=>'<option>'+c+'</option>').join('');
+const ids=D.map((r,i)=>i).sort((a,b)=>D[a].c.localeCompare(D[b].c)||D[a].y-D[b].y);$('sel').innerHTML=ids.map(i=>'<option value="'+i+'">'+D[i].c+' '+D[i].y+'</option>').join('');
+if(sel)$('sel').value=D.indexOf(sel);
+pick=new Set([...pick].filter(c=>cs.includes(c)));if(!pick.size)cs.slice(0,10).forEach(c=>pick.add(c));
+$('cb').innerHTML=cs.map(c=>'<label><input type="checkbox" '+(pick.has(c)?'checked':'')+' onchange="tg(this,\''+c.replace(/'/g,"\\'")+'\')">'+c+'</label>').join('');
+const ys=[...new Set(D.map(r=>r.y))].sort((a,b)=>b-a),old=$('cy').value;$('cy').innerHTML=ys.map(y=>'<option>'+y+'</option>').join('');if(ys.includes(+old))$('cy').value=old;
+$('dt').innerHTML='<tr><th>國家</th><th>年份</th>'+E.map(e=>'<th>'+e[1]+'(W)</th>').join('')+'<th>人口數</th><th>人均瓦特</th><th class="l">來源</th><th></th></tr>'+ids.map(i=>{const r=D[i];return'<tr><td>'+r.c+'</td><td>'+r.y+'</td>'+K.map(k=>'<td>'+fm(r[k])+'</td>').join('')+'<td>'+fm(r.pop)+'</td><td>'+fm(pc(r))+'</td><td class="l">'+(r.src||'')+'</td><td><button class="s" onclick="del('+i+')">刪除</button></td></tr>'}).join('');
+rec();cmp()}
+function tg(el,c){el.checked?pick.add(c):pick.delete(c);cmp()}
+function alerts(r){const a=[];if(!(r.pop>0))a.push('人口數為 0 或未填，無法計算人均值');if(K.some(k=>r[k]<0))a.push('有負的裝置容量數值');if(tot(r)===0)a.push('總裝置容量為 0');
+if(pc(r)>5000)a.push('人均瓦特高於 5,000，請確認單位（瓦）是否正確');if(!r.src)a.push('未註明資料來源');
+const p=D.filter(x=>x.c===r.c&&x.y<r.y).sort((a,b)=>b.y-a.y)[0];if(p&&pc(p)>0){const d=(pc(r)-pc(p))/pc(p);if(Math.abs(d)>.5)a.push('與 '+p.y+' 年相比人均瓦特變動 '+(d*100).toFixed(0)+'%，請確認資料')}return a}
+function rec(){const r=D[+$('sel').value];if(!r){['k1','k2','k3'].forEach(i=>$(i).textContent='–');$('al').innerHTML='<div class="ok">尚無資料，請輸入、上傳或載入範例資料</div>';$('ksrc').textContent='';[ 'c1','c2','c3'].forEach(i=>CH[i]&&CH[i].destroy());return}
+$('k1').textContent=fm(tot(r));$('k2').textContent=fm(r.pop);$('k3').textContent=fm(pc(r));$('ksrc').textContent='資料來源：'+(r.src||'未註明');
+const a=alerts(r);$('al').innerHTML=a.length?a.map(x=>'<div class="al">⚠ '+x+'</div>').join(''):'<div class="ok">未發現異常</div>';
+const v=K.map(k=>r[k]||0),nm=E.map(e=>e[1]);
+ch('c1',{type:'bar',data:{labels:nm,datasets:[{label:'容量（瓦）',data:v,backgroundColor:EC}]},options:{plugins:{legend:{display:false}}}});
+ch('c2',{type:'pie',data:{labels:nm,datasets:[{data:v,backgroundColor:EC}]}});
+const h=D.filter(x=>x.c===r.c).sort((a,b)=>a.y-b.y);
+ch('c3',{type:'line',data:{labels:h.map(x=>x.y),datasets:[{label:r.c+' 人均瓦特',data:h.map(pc),borderColor:PAL[0],backgroundColor:PAL[0],tension:.25}]}})}
+function cmp(){const y=+$('cy').value,cs=[...pick].sort();const rows=cs.map(c=>D.find(r=>r.c===c&&r.y===y)).filter(Boolean).sort((a,b)=>pc(b)-pc(a));
+ch('m1',{type:'bar',data:{labels:rows.map(r=>r.c),datasets:[{label:y+' 人均瓦特',data:rows.map(pc),backgroundColor:rows.map((r,i)=>PAL[i%10])}]},options:{indexAxis:'y',plugins:{legend:{display:false}}}});
+ch('m2',{type:'bar',data:{labels:rows.map(r=>r.c),datasets:E.map((e,j)=>({label:e[1],data:rows.map(r=>r.pop>0?r[K[j]]/r.pop:0),backgroundColor:EC[j]}))},options:{scales:{x:{stacked:true},y:{stacked:true}}}});
+const yrs=[...new Set(D.filter(r=>pick.has(r.c)).map(r=>r.y))].sort();
+ch('m3',{type:'line',data:{labels:yrs,datasets:cs.map((c,i)=>({label:c,data:yrs.map(yy=>{const r=D.find(x=>x.c===c&&x.y===yy);return r?pc(r):null}),borderColor:PAL[i%10],backgroundColor:PAL[i%10],spanGaps:true,tension:.25}))}});
+$('tb').innerHTML='<tr><th>排名</th><th class="l">國家</th><th>總容量(W)</th><th>人口數</th><th>人均瓦特</th></tr>'+rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td class="l">'+r.c+'</td><td>'+fm(tot(r))+'</td><td>'+fm(r.pop)+'</td><td>'+fm(pc(r))+'</td></tr>').join('')}
+</script></body></html>
